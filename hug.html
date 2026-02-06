@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Autumn Flipbook</title>
+    <style>
+        :root {
+            /* Desktop Default */
+            --book-width: 350px;
+            --book-height: 500px; 
+            --anim-speed: 1.0s;
+            --thickness: 10px;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: #111;
+            font-family: 'Segoe UI', serif;
+            overflow: hidden;
+            perspective: 2000px;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* 1. Background */
+        .background-layer {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: url('https://images.unsplash.com/photo-1477414348463-c0eb7f1359b6?q=80&w=2500&auto=format&fit=crop') no-repeat center center fixed;
+            background-size: cover;
+            z-index: 0;
+        }
+        
+        .background-layer::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        /* 2. Loader */
+        #loader {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #2d1b0e;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #e6b89c;
+            transition: opacity 0.8s ease-out;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #d35400;
+            animation: spin 1s ease-in-out infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* 3. Falling Leaves */
+        #leaf-container {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .falling-leaf {
+            position: absolute;
+            font-size: 24px;
+            animation: fall linear forwards;
+            opacity: 0.9;
+            filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.4));
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg) translateX(0); opacity: 0; }
+            10% { opacity: 1; }
+            100% { transform: translateY(110vh) rotate(720deg) translateX(50px); opacity: 0; }
+        }
+
+        /* 4. Scene & Book */
+        .scene {
+            width: var(--book-width);
+            height: var(--book-height);
+            position: relative;
+            z-index: 20;
+            /* Transition for resizing/centering moves */
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .book {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            opacity: 0;
+            transform: translateY(-50px);
+        }
+
+        .book.loaded {
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 1s, transform 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .leaf {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            transform-origin: left center;
+            transition: transform var(--anim-speed) cubic-bezier(0.645, 0.045, 0.355, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .page {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            background-color: #fdfaf7;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            border: 1px solid #d4c5b0;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        .page img {
+            width: 95%; /* Slight margin */
+            height: 95%;
+            object-fit: contain; /* Ensures full image is seen */
+            filter: sepia(10%); /* Slight vintage warmth */
+            border-radius: 2px;
+        }
+
+        .page.back {
+            transform: rotateY(180deg);
+            background-color: #f0f0f0;
+        }
+
+        /* Hardcover Styling */
+        .leaf:first-child .page {
+            border-width: 2px;
+            border-color: #5d4037;
+        }
+        
+        .leaf:first-child .front::before {
+            content: '';
+            position: absolute;
+            top: 0; right: 0; width: var(--thickness); height: 100%;
+            background: #3e2723;
+            transform-origin: right;
+            transform: rotateY(90deg);
+        }
+
+        /* Controls */
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            display: flex;
+            gap: 20px;
+            z-index: 100;
+        }
+
+        button {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            color: #fff;
+            padding: 12px 28px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: serif;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        #audio-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            background: rgba(0,0,0,0.4);
+            border: none;
+        }
+
+        /* --- RESPONSIVE LOGIC --- */
+        
+        /* 1. Tablet/Small Laptop */
+        @media (max-width: 1024px) {
+            :root {
+                --book-width: 40vw; /* Adapts to narrower screens */
+                --book-height: 55vw;
+            }
+        }
+
+        /* 2. Mobile Portrait */
+        @media (max-width: 600px) {
+            :root {
+                /* We set width to ~44vw. 
+                   Open book = 88vw. Fits nicely with margins. 
+                   Closed book = 44vw. We will SCALE UP closed book in JS. */
+                --book-width: 44vw; 
+                --book-height: 60vh;
+            }
+            .controls {
+                width: 100%;
+                justify-content: center;
+                bottom: 25px;
+            }
+            button {
+                padding: 10px 20px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    
+    <div class="background-layer"></div>
+
+    <div id="loader">
+        <div class="spinner"></div>
+        <div>Gathering autumn leaves...</div>
+    </div>
+
+    <div id="leaf-container"></div>
+    <button id="audio-toggle" onclick="toggleAudio()">🔊</button>
+
+    <div class="scene" id="scene">
+        <div class="book" id="book">
+            <!-- Content injected by JS -->
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="btnPrev" onclick="prevPage()">Prev</button>
+        <button id="btnNext" onclick="nextPage()">Next</button>
+    </div>
+
+    <script>
+        const images = [
+            "https://i.ibb.co/cSNGWmPL/Gemini-Generated-Image-qi8yf2qi8yf2qi8y.png", // Cover
+            "https://i.ibb.co/PGT1n0f9/IMG-8198.png", // Page 2
+            "https://i.ibb.co/4RqJ4g21/IMG-8199.png", // Page 3
+            "https://i.ibb.co/99jGKgjh/IMG-8200.png"  // Page 4
+        ];
+
+        const book = document.getElementById('book');
+        const scene = document.getElementById('scene');
+        let leaves = [];
+        let currentLeaf = -1; 
+        let isAudioEnabled = true;
+
+        // --- PRELOAD ---
+        function preloadImages() {
+            let loadedCount = 0;
+            const minLoadTime = 1000;
+            const startTime = Date.now();
+
+            const checkDone = () => {
+                loadedCount++;
+                if (loadedCount >= images.length) {
+                    const elapsed = Date.now() - startTime;
+                    const remaining = Math.max(0, minLoadTime - elapsed);
+                    
+                    setTimeout(() => {
+                        document.getElementById('loader').style.opacity = '0';
+                        setTimeout(() => {
+                            document.getElementById('loader').style.display = 'none';
+                            initBook();
+                            startLeaves();
+                            book.classList.add('loaded');
+                        }, 800);
+                    }, remaining);
+                }
+            };
+
+            images.forEach(src => {
+                const img = new Image();
+                img.onload = checkDone;
+                img.onerror = checkDone; 
+                img.src = src;
+            });
+        }
+
+        // --- AUDIO ---
+        let audioCtx;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        function playPageSound() {
+            if (!isAudioEnabled) return;
+            initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const t = audioCtx.currentTime;
+            
+            const bufferSize = audioCtx.sampleRate * 0.5;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+            
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(400, t);
+            filter.frequency.linearRampToValueAtTime(1000, t + 0.1);
+            filter.frequency.exponentialRampToValueAtTime(100, t + 0.4);
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.05, t);
+            gain.gain.linearRampToValueAtTime(0.2, t + 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+
+            noise.connect(filter).connect(gain).connect(audioCtx.destination);
+            noise.start();
+        }
+
+        function toggleAudio() {
+            isAudioEnabled = !isAudioEnabled;
+            document.getElementById('audio-toggle').innerText = isAudioEnabled ? '🔊' : '🔇';
+            initAudio();
+        }
+
+        // --- BOOK BUILDER ---
+        function createLeaf(frontImg, backImg, index, total) {
+            const leaf = document.createElement('div');
+            leaf.className = 'leaf';
+            leaf.style.zIndex = total - index; 
+            leaf.dataset.index = index;
+
+            const front = document.createElement('div');
+            front.className = 'page front';
+            front.innerHTML = createImageHTML(frontImg, `Page ${index * 2 + 1}`);
+            
+            const back = document.createElement('div');
+            back.className = 'page back';
+            back.innerHTML = createImageHTML(backImg, `Page ${index * 2 + 2}`);
+
+            leaf.appendChild(front);
+            leaf.appendChild(back);
+            
+            leaf.addEventListener('click', (e) => {
+                if (wasSwiped) return;
+                if (currentLeaf >= index) prevPage();
+                else nextPage();
+            });
+
+            return leaf;
+        }
+
+        function createImageHTML(src, altText) {
+            if (!src) return ``;
+            return `<img src="${src}" alt="${altText}" onerror="this.style.display='none'">`;
+        }
+
+        function initBook() {
+            const totalLeaves = Math.ceil(images.length / 2);
+            for (let i = 0; i < totalLeaves; i++) {
+                const frontSrc = images[i * 2];
+                const backSrc = images[i * 2 + 1] || null;
+                leaves.push(createLeaf(frontSrc, backSrc, i, totalLeaves));
+                book.appendChild(leaves[i]);
+            }
+            updateBookState();
+        }
+
+        // --- CORE NAVIGATION ---
+        function nextPage() {
+            if (currentLeaf < leaves.length - 1) {
+                playPageSound();
+                currentLeaf++;
+                leaves[currentLeaf].style.transform = 'rotateY(-180deg)';
+                updateBookState();
+            }
+        }
+
+        function prevPage() {
+            if (currentLeaf >= 0) {
+                playPageSound();
+                leaves[currentLeaf].style.transform = 'rotateY(0deg)';
+                currentLeaf--;
+                updateBookState();
+            }
+        }
+
+        // --- RESPONSIVE STATE MANAGEMENT ---
+        function updateBookState() {
+            // 1. Z-Index Management
+            leaves.forEach((leaf, index) => {
+                leaf.style.zIndex = (index <= currentLeaf) ? (index + 1) : (leaves.length - index);
+            });
+
+            // 2. Responsive Centering & Scaling
+            const isMobile = window.innerWidth < 768; // Mobile Breakpoint
+            
+            let xOffset = '0';
+            let scale = '1';
+
+            if (currentLeaf === -1) {
+                // CLOSED FRONT (Cover)
+                xOffset = '0';
+                // On mobile, zoom in on the cover to fill screen more
+                if (isMobile) scale = '1.6'; 
+            } else if (currentLeaf === leaves.length - 1) {
+                // CLOSED BACK
+                // Shift 100% to move spine to right edge, centering the book body
+                xOffset = '100%'; 
+                if (isMobile) scale = '1.6';
+            } else {
+                // OPEN BOOK
+                // Shift 50% to put spine in center of screen
+                xOffset = '50%'; 
+                // On mobile, standard scale (book width is set to 44vw in CSS, so 88vw total)
+                if (isMobile) scale = '1'; 
+            }
+
+            // Apply transforms to the SCENE wrapper for centering/scaling
+            // The BOOK handles the rotation of pages
+            scene.style.transform = `translateX(${xOffset}) scale(${scale})`;
+            
+            // Adjust translateX for pure centering relative to width
+            // If xOffset is 50%, it moves the left edge of scene to center of screen? 
+            // No, scene is centered in body via flex. 
+            // translateX moves it relative to its original centered position.
+            
+            // Refined Logic for 'scene' transform:
+            // Scene Origin is Center of Screen (due to Flex body).
+            // Scene Width = Book Width (W).
+            
+            // Case 1: Closed Front. Book is [0, W]. Center is 0.5W.
+            // We want 0.5W at Screen Center.
+            // Scene [0, W] is at Screen Center [-0.5W, 0.5W] visually?
+            // No, standard flow: flex centers the box.
+            // So Scene Box is centered.
+            // Book inside is relative.
+            
+            // If we assume Scene is centered:
+            // Closed Front (Leaf 0..W): Visually centered. No translate needed.
+            // Open (Leaf -W..W): Center is Spine (0).
+            // We want Spine at Screen Center.
+            // Currently Scene Left Edge is at Screen Center - 0.5W.
+            // Spine is at Scene Left Edge (0).
+            // So Spine is at Screen Center - 0.5W.
+            // We need to move Spine to Screen Center.
+            // So we translate Scene +0.5W (50%).
+            
+            // Closed Back (Leaf -W..0): Center is -0.5W.
+            // We want -0.5W at Screen Center.
+            // Spine (0) is at Screen Center - 0.5W.
+            // We want Spine at Screen Center + 0.5W.
+            // So we translate Scene +1.0W (100%).
+            
+            // Logic holds up!
+
+            updateButtons();
+        }
+
+        function updateButtons() {
+            document.getElementById('btnPrev').disabled = currentLeaf === -1;
+            document.getElementById('btnNext').disabled = currentLeaf === leaves.length - 1;
+        }
+
+        // --- INPUT HANDLERS ---
+        let startX = 0;
+        let wasSwiped = false;
+
+        document.addEventListener('touchstart', e => { startX = e.changedTouches[0].screenX; wasSwiped = false; }, {passive: false});
+        document.addEventListener('touchend', e => handleSwipe(startX, e.changedTouches[0].screenX), {passive: false});
+        document.addEventListener('mousedown', e => { startX = e.screenX; wasSwiped = false; });
+        document.addEventListener('mouseup', e => handleSwipe(startX, e.screenX));
+
+        function handleSwipe(start, end) {
+            if (start - end > 50) { nextPage(); wasSwiped = true; }
+            else if (end - start > 50) { prevPage(); wasSwiped = true; }
+        }
+
+        // Resize Listener for responsiveness
+        window.addEventListener('resize', () => {
+            // Debounce slightly or just call update
+            updateBookState();
+        });
+
+        document.addEventListener('keydown', e => {
+            if(e.key === "ArrowRight") nextPage();
+            if(e.key === "ArrowLeft") prevPage();
+        });
+
+        // --- VISUALS ---
+        function startLeaves() {
+            const container = document.getElementById('leaf-container');
+            setInterval(() => {
+                const leaf = document.createElement('div');
+                leaf.className = 'falling-leaf';
+                leaf.innerText = '🍁';
+                const size = Math.random() * 20 + 20;
+                leaf.style.fontSize = `${size}px`;
+                leaf.style.left = `${Math.random() * 100}vw`;
+                leaf.style.animationDuration = `${Math.random() * 5 + 5}s`;
+                leaf.style.filter = `hue-rotate(${Math.floor(Math.random() * 40 - 20)}deg)`;
+                container.appendChild(leaf);
+                setTimeout(() => leaf.remove(), 10000);
+            }, 300);
+        }
+
+        preloadImages();
+    </script>
+</body>
+</html>

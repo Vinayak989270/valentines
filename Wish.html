@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For Vaishnavi</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Added Jersey 10 and Shojumaru Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Jersey+10&family=Noto+Sans+JP:wght@400;700&family=Poppins:wght@300;400;600&family=Shojumaru&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            overflow-x: hidden;
+            background-color: #fff0f5;
+            margin: 0;
+            padding: 0;
+            /* Prevent pull-to-refresh on mobile to keep app-like feel */
+            overscroll-behavior: none; 
+        }
+        .japanese-text { font-family: 'Noto Sans JP', sans-serif; }
+        .script-font { font-family: 'Dancing Script', cursive; }
+        .jersey-font { font-family: 'Jersey 10', sans-serif; }
+        .japanese-brush-font { font-family: 'Shojumaru', system-ui; }
+        
+        .vaporize {
+            animation: vaporizeAnim 1s forwards;
+        }
+        @keyframes vaporizeAnim {
+            0% { opacity: 1; filter: blur(0px); transform: scale(1); }
+            100% { opacity: 0; filter: blur(10px); transform: scale(1.5); }
+        }
+
+        .fade-in {
+            animation: fadeInAnim 1.5s forwards;
+            opacity: 0;
+        }
+        @keyframes fadeInAnim {
+            to { opacity: 1; }
+        }
+
+        .floating-heart {
+            position: absolute;
+            color: #ffb6c1;
+            opacity: 0.5;
+            animation: floatUp 10s linear infinite;
+            pointer-events: none;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            50% { opacity: 0.5; }
+            100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+        }
+
+        /* Essential for sharp full-screen images */
+        .full-screen-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+        }
+
+        /* Shake Animation for Lock Screen */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+        .animate-shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* Japanese Pattern Background for the Box */
+        .seigaiha-pattern {
+            background-color: #fdfbf7;
+            background-image: 
+                radial-gradient(circle at 100% 150%, #fdfbf7 24%, #d4af37 25%, #d4af37 28%, #fdfbf7 29%, #fdfbf7 36%, #d4af37 36%, #d4af37 40%, transparent 40%, transparent),
+                radial-gradient(circle at 0    150%, #fdfbf7 24%, #d4af37 25%, #d4af37 28%, #fdfbf7 29%, #fdfbf7 36%, #d4af37 36%, #d4af37 40%, transparent 40%, transparent),
+                radial-gradient(circle at 50%  100%, #d4af37 10%, #fdfbf7 11%, #fdfbf7 23%, #d4af37 24%, #d4af37 30%, #fdfbf7 31%, #fdfbf7 43%, #d4af37 44%, #d4af37 50%, #fdfbf7 51%, #fdfbf7 63%, #d4af37 64%, #d4af37 71%, transparent 71%, transparent),
+                radial-gradient(circle at 100% 50%, #fdfbf7 5%, #d4af37 6%, #d4af37 15%, #fdfbf7 16%, #fdfbf7 20%, #d4af37 21%, #d4af37 30%, #fdfbf7 31%, #fdfbf7 44%, #d4af37 45%, #d4af37 49%, transparent 50%, transparent),
+                radial-gradient(circle at 0    50%, #fdfbf7 5%, #d4af37 6%, #d4af37 15%, #fdfbf7 16%, #fdfbf7 20%, #d4af37 21%, #d4af37 30%, #fdfbf7 31%, #fdfbf7 44%, #d4af37 45%, #d4af37 49%, transparent 50%, transparent);
+            background-size: 50px 25px;
+            opacity: 0.15;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- SVG Assets for Clothes ---
+        const TurtleNeck = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-lg">
+                <path d="M30,30 L35,20 L65,20 L70,30 L85,40 L80,90 L20,90 L15,40 Z" fill="#1a1a1a" />
+                <rect x="35" y="15" width="30" height="10" rx="2" fill="#1a1a1a" />
+            </svg>
+        );
+        const BlackPants = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-lg">
+                <path d="M30,20 L70,20 L75,90 L55,90 L50,40 L45,90 L25,90 Z" fill="#1a1a1a" />
+            </svg>
+        );
+        const PinkBag = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-lg">
+                <rect x="30" y="40" width="40" height="30" rx="5" fill="#ff69b4" />
+                <path d="M30,40 C30,10 70,10 70,40" fill="none" stroke="#ff69b4" strokeWidth="3" />
+            </svg>
+        );
+        const Kimono = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-lg">
+                <path d="M30,20 L70,20 L85,50 L75,90 L25,90 L15,50 Z" fill="#ff7f50" />
+                <path d="M30,20 L50,50 L70,20" fill="none" stroke="#fff" strokeWidth="2" />
+                <rect x="35" y="50" width="30" height="10" fill="#d4af37" />
+            </svg>
+        );
+        const Umbrella = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-lg">
+                <path d="M10,40 Q50,0 90,40" fill="#e74c3c" />
+                <line x1="50" y1="40" x2="50" y2="90" stroke="#8b4513" strokeWidth="3" />
+            </svg>
+        );
+        const Sandals = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-lg">
+                <rect x="20" y="60" width="25" height="10" rx="5" fill="#8b4513" />
+                <rect x="55" y="60" width="25" height="10" rx="5" fill="#8b4513" />
+                <path d="M32,60 L32,50 M67,60 L67,50" stroke="#e74c3c" strokeWidth="3" />
+            </svg>
+        );
+
+        // --- COMPONENT: Ancient Japanese Box Lock Screen ---
+        const LockScreen = ({ onUnlock }) => {
+            const [day, setDay] = useState('');
+            const [month, setMonth] = useState('');
+            const [year, setYear] = useState('');
+            const [isShaking, setIsShaking] = useState(false);
+
+            const handleAttempt = () => {
+                // Check for 13/11/2025
+                if (parseInt(day) === 13 && parseInt(month) === 11 && parseInt(year) === 2025) {
+                    onUnlock();
+                } else {
+                    setIsShaking(true);
+                    setTimeout(() => setIsShaking(false), 500);
+                }
+            };
+
+            const days = Array.from({ length: 31 }, (_, i) => i + 1);
+            const months = Array.from({ length: 12 }, (_, i) => i + 1);
+            const years = Array.from({ length: 26 }, (_, i) => 2000 + i); 
+
+            return (
+                <div className="min-h-[100dvh] w-full flex flex-col items-center justify-center p-4 relative overflow-hidden bg-[#1a1a1a]">
+                    
+                    {/* Background Ambience */}
+                    <div className="absolute inset-0 bg-black opacity-80 z-0"></div>
+                    <div className="absolute inset-0 z-0 opacity-30" style={{background: 'radial-gradient(circle, #443300 0%, #000000 100%)'}}></div>
+
+                    {/* THE ANCIENT BOX */}
+                    <div className={`relative z-10 w-full max-w-lg ${isShaking ? 'animate-shake' : ''}`}>
+                        
+                        {/* Box Lid/Frame Effect */}
+                        <div className="bg-[#fdfbf7] relative rounded-lg shadow-[0_35px_60px_-15px_rgba(0,0,0,0.8),0_0_40px_rgba(212,175,55,0.2)] border-[8px] md:border-[12px] border-[#b48a3c] overflow-hidden">
+                            
+                            {/* Inner Gold Trim */}
+                            <div className="absolute inset-0 border-4 border-[#d4af37] opacity-50 pointer-events-none z-20"></div>
+                            
+                            {/* Decorative Corner Ornaments */}
+                            <div className="absolute top-0 left-0 w-12 h-12 md:w-16 md:h-16 border-t-8 border-l-8 border-[#8c6b2f] rounded-tl-lg z-20"></div>
+                            <div className="absolute top-0 right-0 w-12 h-12 md:w-16 md:h-16 border-t-8 border-r-8 border-[#8c6b2f] rounded-tr-lg z-20"></div>
+                            <div className="absolute bottom-0 left-0 w-12 h-12 md:w-16 md:h-16 border-b-8 border-l-8 border-[#8c6b2f] rounded-bl-lg z-20"></div>
+                            <div className="absolute bottom-0 right-0 w-12 h-12 md:w-16 md:h-16 border-b-8 border-r-8 border-[#8c6b2f] rounded-br-lg z-20"></div>
+
+                            {/* Art Pattern Background */}
+                            <div className="absolute inset-0 seigaiha-pattern z-0"></div>
+
+                            {/* Content Container */}
+                            <div className="relative z-30 p-6 md:p-10 flex flex-col items-center">
+                                
+                                {/* Title Art */}
+                                <div className="mb-6 md:mb-8 text-center">
+                                    <h1 className="text-3xl md:text-5xl text-[#4a3b22] japanese-brush-font tracking-wide drop-shadow-md">
+                                        Box of Memories
+                                    </h1>
+                                    <div className="h-1 w-16 md:w-24 bg-[#d4af37] mx-auto mt-2 rounded-full"></div>
+                                </div>
+
+                                {/* Combination Lock Area */}
+                                <div className="bg-[#2c241b] p-4 md:p-6 rounded-xl border-4 border-[#8c6b2f] shadow-[inset_0_0_15px_rgba(0,0,0,0.8)] w-full mb-6 md:mb-8">
+                                    <div className="flex gap-1 md:gap-2 justify-center items-center">
+                                        
+                                        {/* Day Tumbler */}
+                                        <div className="relative group flex-1">
+                                            <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 w-4 h-1 bg-[#d4af37] rounded-full"></div>
+                                            <select 
+                                                value={day} 
+                                                onChange={(e) => setDay(e.target.value)}
+                                                className="appearance-none bg-gradient-to-b from-[#b48a3c] via-[#f9eeb9] to-[#b48a3c] text-[#2c241b] py-2 md:py-3 px-1 md:px-2 w-full text-center font-serif text-lg md:text-2xl font-bold rounded shadow-[0_5px_5px_rgba(0,0,0,0.5)] border-y-2 border-[#5c4d33] focus:outline-none cursor-pointer"
+                                            >
+                                                <option value="" disabled>DD</option>
+                                                {days.map(d => <option key={d} value={d}>{d < 10 ? `0${d}` : d}</option>)}
+                                            </select>
+                                        </div>
+
+                                        <span className="text-[#d4af37] text-xl md:text-2xl font-bold mb-2">/</span>
+
+                                        {/* Month Tumbler */}
+                                        <div className="relative group flex-1">
+                                            <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 w-4 h-1 bg-[#d4af37] rounded-full"></div>
+                                            <select 
+                                                value={month} 
+                                                onChange={(e) => setMonth(e.target.value)}
+                                                className="appearance-none bg-gradient-to-b from-[#b48a3c] via-[#f9eeb9] to-[#b48a3c] text-[#2c241b] py-2 md:py-3 px-1 md:px-2 w-full text-center font-serif text-lg md:text-2xl font-bold rounded shadow-[0_5px_5px_rgba(0,0,0,0.5)] border-y-2 border-[#5c4d33] focus:outline-none cursor-pointer"
+                                            >
+                                                <option value="" disabled>MM</option>
+                                                {months.map(m => <option key={m} value={m}>{m < 10 ? `0${m}` : m}</option>)}
+                                            </select>
+                                        </div>
+
+                                        <span className="text-[#d4af37] text-xl md:text-2xl font-bold mb-2">/</span>
+
+                                        {/* Year Tumbler */}
+                                        <div className="relative group flex-[1.5]">
+                                            <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 w-4 h-1 bg-[#d4af37] rounded-full"></div>
+                                            <select 
+                                                value={year} 
+                                                onChange={(e) => setYear(e.target.value)}
+                                                className="appearance-none bg-gradient-to-b from-[#b48a3c] via-[#f9eeb9] to-[#b48a3c] text-[#2c241b] py-2 md:py-3 px-1 md:px-2 w-full text-center font-serif text-lg md:text-2xl font-bold rounded shadow-[0_5px_5px_rgba(0,0,0,0.5)] border-y-2 border-[#5c4d33] focus:outline-none cursor-pointer"
+                                            >
+                                                <option value="" disabled>YYYY</option>
+                                                {years.map(y => <option key={y} value={y}>{y}</option>)}
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Open Button */}
+                                <button 
+                                    onClick={handleAttempt}
+                                    className="relative overflow-hidden group bg-[#800000] text-[#fdfbf7] w-full py-3 rounded-lg border-2 border-[#d4af37] shadow-lg hover:shadow-[#d4af37]/50 transition-all duration-300 active:scale-95"
+                                >
+                                    <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:animate-[shimmer_1s_infinite]"></span>
+                                    <span className="text-lg md:text-xl tracking-[0.3em] font-serif font-bold uppercase">Unlock</span>
+                                </button>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- NEW COMPONENT: Rose Petal Blast ---
+        const RosePetalBlast = ({ x, y }) => {
+            const canvasRef = useRef(null);
+
+            useEffect(() => {
+                const canvas = canvasRef.current;
+                const ctx = canvas.getContext('2d');
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+
+                const petals = [];
+                const colors = ['#800000', '#A00000', '#C00000', '#FF0000', '#E32636']; // Maroon to Red shades
+
+                // Create petals
+                for (let i = 0; i < 100; i++) {
+                    petals.push({
+                        x: x,
+                        y: y,
+                        vx: (Math.random() - 0.5) * 15,
+                        vy: (Math.random() - 0.5) * 15 - 5, // Initial upward burst
+                        rotation: Math.random() * Math.PI * 2,
+                        rotationSpeed: (Math.random() - 0.5) * 0.2,
+                        size: Math.random() * 8 + 4,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        gravity: 0.2,
+                        drag: 0.96
+                    });
+                }
+
+                let animationFrameId;
+
+                const render = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    
+                    petals.forEach(p => {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vy += p.gravity;
+                        p.vx *= p.drag;
+                        p.vy *= p.drag;
+                        p.rotation += p.rotationSpeed;
+
+                        ctx.save();
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.rotation);
+                        ctx.fillStyle = p.color;
+                        
+                        // Draw a simple petal shape (ellipse)
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, p.size, p.size / 2, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    });
+
+                    animationFrameId = requestAnimationFrame(render);
+                };
+
+                render();
+
+                return () => cancelAnimationFrame(animationFrameId);
+            }, [x, y]);
+
+            return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-50" />;
+        };
+
+        const App = () => {
+            const [isLocked, setIsLocked] = useState(true); // Locked by default
+            const [step, setStep] = useState(0); 
+            const [location, setLocation] = useState(null); 
+            const [outfitState, setOutfitState] = useState({ top: false, bottom: false, accessory: false });
+            const [japaneseVisible, setJapaneseVisible] = useState(true);
+            const [englishVisible, setEnglishVisible] = useState(false);
+            const [noBtnPos, setNoBtnPos] = useState({ top: '60%', left: '60%' });
+            
+            // State for Button interaction
+            const [yesClicked, setYesClicked] = useState(false);
+            const [burstCoords, setBurstCoords] = useState(null);
+
+            // --- HISTORY MANAGEMENT ---
+            useEffect(() => {
+                if (!isLocked) {
+                    window.history.replaceState({ step: 0 }, "");
+                }
+            }, [isLocked]);
+
+            useEffect(() => {
+                const handlePopState = (event) => {
+                    if (isLocked) return; // Don't handle history if locked
+
+                    if (event.state && typeof event.state.step === 'number') {
+                        setStep(event.state.step);
+                        // Reset yes button state if going back to step 0
+                        if(event.state.step === 0) {
+                            setYesClicked(false);
+                            setBurstCoords(null);
+                        }
+                    } else {
+                        setStep(0);
+                        setYesClicked(false);
+                        setBurstCoords(null);
+                    }
+                };
+                window.addEventListener('popstate', handlePopState);
+                return () => window.removeEventListener('popstate', handlePopState);
+            }, [isLocked]);
+
+            const navigateTo = (nextStep) => {
+                window.history.pushState({ step: nextStep }, "");
+                setStep(nextStep);
+            };
+
+            const handleTranslate = () => {
+                setJapaneseVisible(false);
+                setTimeout(() => setEnglishVisible(true), 800);
+            };
+
+            const moveNoButton = () => {
+                const x = Math.random() * (window.innerWidth - 120);
+                const y = Math.random() * (window.innerHeight - 60);
+                setNoBtnPos({ top: `${y}px`, left: `${x}px` });
+            };
+
+            const handleYesClick = (e) => {
+                // Get click coordinates for the burst
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = rect.left + rect.width / 2;
+                const y = rect.top + rect.height / 2;
+                
+                setBurstCoords({ x, y });
+                setYesClicked(true);
+
+                // Delay navigation to show animation
+                setTimeout(() => {
+                    navigateTo(1);
+                }, 2000);
+            };
+
+            const toggleItem = (item) => { setOutfitState(prev => ({ ...prev, [item]: true })); };
+            const isOutfitComplete = outfitState.top && outfitState.bottom && outfitState.accessory;
+
+            // --- RENDER LOCK SCREEN ---
+            if (isLocked) {
+                return <LockScreen onUnlock={() => setIsLocked(false)} />;
+            }
+
+            // --- MAIN APP ---
+            return (
+                <div className="min-h-[100dvh] w-full relative overflow-hidden bg-[#fff0f5] text-gray-800">
+                    <div className="pointer-events-none fixed inset-0 z-0">
+                        {[...Array(12)].map((_, i) => (
+                            <div key={i} className="floating-heart text-2xl" style={{ 
+                                left: `${Math.random() * 100}%`, 
+                                animationDelay: `${Math.random() * 5}s`,
+                                animationDuration: `${10 + Math.random() * 10}s`
+                            }}>❤️</div>
+                        ))}
+                    </div>
+
+                    {/* Rose Petal Overlay */}
+                    {burstCoords && <RosePetalBlast x={burstCoords.x} y={burstCoords.y} />}
+
+                    {step === 0 && (
+                        <div className="flex flex-col items-center justify-center h-[100dvh] z-10 relative px-4 text-center">
+                            <div className={`transition-all duration-1000 ${!japaneseVisible ? 'vaporize opacity-0' : 'opacity-100'}`}>
+                                <h1 className="japanese-text text-3xl md:text-6xl font-bold mb-4 text-pink-600">
+                                    バレンタインになってくれますか？
+                                </h1>
+                            </div>
+                            {englishVisible && (
+                                <h1 className="fade-in text-4xl md:text-7xl mb-8 text-pink-600 jersey-font leading-tight">
+                                    Will you be my valentine, Vaishnavi?
+                                </h1>
+                            )}
+                            {japaneseVisible && (
+                                <button onClick={handleTranslate} className="mt-8 px-8 py-3 bg-pink-500 text-white rounded-full hover:bg-pink-600 transition shadow-lg animate-bounce font-semibold">
+                                    Translate
+                                </button>
+                            )}
+                            {englishVisible && (
+                                <div className="mt-12 fade-in relative w-full h-32 flex justify-center items-center">
+                                    <button 
+                                        onClick={handleYesClick} 
+                                        className={`mx-4 px-8 md:px-10 py-3 md:py-4 text-white text-xl md:text-2xl font-bold rounded-xl shadow-xl transition-all duration-300 ${yesClicked ? 'bg-[#800000] scale-110' : 'bg-green-500 hover:scale-110 active:scale-95'}`}
+                                    >
+                                        YES!
+                                    </button>
+                                    <button 
+                                        onMouseEnter={moveNoButton} 
+                                        onTouchStart={moveNoButton} 
+                                        style={{ position: 'fixed', top: noBtnPos.top, left: noBtnPos.left, transition: 'all 0.15s ease-out', zIndex: 50 }} 
+                                        className="px-6 md:px-8 py-2 md:py-3 bg-gray-400 text-white font-bold rounded-xl cursor-default pointer-events-auto shadow-md"
+                                    >
+                                        NO
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {step === 1 && (
+                        <div className="flex flex-col items-center justify-center min-h-[100dvh] z-10 relative px-4 fade-in py-10">
+                            <h2 className="text-2xl md:text-3xl font-bold mb-8 md:mb-12 text-pink-700 script-font text-center">Choose a Destination Date</h2>
+                            <div className="flex flex-col md:flex-row gap-6 md:gap-10 w-full max-w-4xl justify-center items-center">
+                                <div onClick={() => { setLocation('india'); navigateTo(2); }} className="cursor-pointer group bg-white p-6 md:p-8 rounded-3xl shadow-xl hover:shadow-2xl hover:-translate-y-2 transition duration-300 w-full max-w-[18rem] md:w-72 text-center border-2 border-transparent hover:border-orange-400">
+                                    <div className="text-5xl md:text-6xl font-bold mb-4 md:mb-6 text-orange-500 script-font">India</div>
+                                    <h3 className="text-xl md:text-2xl font-bold mb-2">Marine Drive</h3>
+                                    <p className="text-gray-500 text-sm md:text-base">Mumbai, India</p>
+                                </div>
+                                <div onClick={() => { setLocation('japan'); navigateTo(2); }} className="cursor-pointer group bg-white p-6 md:p-8 rounded-3xl shadow-xl hover:shadow-2xl hover:-translate-y-2 transition duration-300 w-full max-w-[18rem] md:w-72 text-center border-2 border-transparent hover:border-red-400">
+                                    <div className="text-5xl md:text-6xl font-bold mb-4 md:mb-6 text-red-500 script-font">Japan</div>
+                                    <h3 className="text-xl md:text-2xl font-bold mb-2">Lake Suwa</h3>
+                                    <p className="text-gray-500 text-sm md:text-base">Nagano, Japan</p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {step === 2 && (
+                        <div className="flex flex-col items-center justify-center min-h-[100dvh] z-10 relative px-4 fade-in py-10">
+                            <h2 className="text-xl md:text-4xl font-bold mb-8 md:mb-10 text-pink-700 text-center script-font leading-relaxed">
+                                Pick your outfit for<br className="md:hidden"/> {location === 'india' ? 'Marine Drive' : 'Lake Suwa'}
+                            </h2>
+                            <div className="flex flex-wrap justify-center gap-4 md:gap-8 mb-8 md:mb-14 w-full max-w-5xl">
+                                {location === 'india' ? (
+                                    <>
+                                        <ItemCard component={<TurtleNeck />} label="Black Turtle Neck" equipped={outfitState.top} onClick={() => toggleItem('top')} />
+                                        <ItemCard component={<BlackPants />} label="Black Pants" equipped={outfitState.bottom} onClick={() => toggleItem('bottom')} />
+                                        <ItemCard component={<PinkBag />} label="Pink Side Bag" equipped={outfitState.accessory} onClick={() => toggleItem('accessory')} />
+                                    </>
+                                ) : (
+                                    <>
+                                        <ItemCard component={<Kimono />} label="Detailed Kimono" equipped={outfitState.top} onClick={() => toggleItem('top')} />
+                                        <ItemCard component={<Sandals />} label="Traditional Sandals" equipped={outfitState.bottom} onClick={() => toggleItem('bottom')} />
+                                        <ItemCard component={<Umbrella />} label="Japanese Umbrella" equipped={outfitState.accessory} onClick={() => toggleItem('accessory')} />
+                                    </>
+                                )}
+                            </div>
+                            {isOutfitComplete && (
+                                <button onClick={() => navigateTo(3)} className="px-8 md:px-12 py-3 md:py-4 bg-pink-600 text-white text-lg md:text-xl font-bold rounded-full shadow-2xl hover:bg-pink-700 animate-pulse transition-all hover:scale-105 active:scale-95 mb-8">
+                                    Go to Destination ❤️
+                                </button>
+                            )}
+                        </div>
+                    )}
+
+                    {step === 3 && <SceneView location={location} />}
+                </div>
+            );
+        };
+
+        const ItemCard = ({ component, label, equipped, onClick }) => (
+            <div onClick={!equipped ? onClick : undefined} className={`flex flex-col items-center p-4 md:p-6 bg-white rounded-2xl shadow-lg w-36 md:w-48 cursor-pointer transition-all duration-300 ${equipped ? 'scale-95 border-2 border-pink-400' : 'hover:scale-105 hover:shadow-2xl'}`}>
+                <div className={`w-20 h-20 md:w-24 md:h-24 mb-4 transition-all ${equipped ? 'filter grayscale opacity-50' : ''}`}>{component}</div>
+                <p className="font-bold text-xs md:text-sm text-center text-gray-700">{label}</p>
+                {equipped && <p className="text-pink-600 font-extrabold text-[10px] md:text-xs mt-2 fade-in">EQUIPPED</p>}
+            </div>
+        );
+
+        const SceneView = ({ location }) => {
+            const canvasRef = useRef(null);
+            const [isLoaded, setIsLoaded] = useState(false);
+            
+            // --- VIDEO LINKS SECTON ---
+            // Paste your .mp4 links inside the quotes below.
+            const MARINE_DRIVE_VIDEO = "https://res.cloudinary.com/dnf5rtfqe/video/upload/v1770408837/fad19689-4364-4e3e-9668-b99bf1ea2ca0_hd_wcz3bb.mp4"; 
+            const LAKE_SUWA_VIDEO = "https://res.cloudinary.com/dnf5rtfqe/video/upload/v1770408767/grok-video-d92d1169-5944-4db8-8efc-205087085c51_1_vj1xn5.mp4";
+            
+            const currentVideo = location === 'india' ? MARINE_DRIVE_VIDEO : LAKE_SUWA_VIDEO;
+
+            useEffect(() => {
+                const canvas = canvasRef.current;
+                const ctx = canvas.getContext('2d', { alpha: true });
+                let animationFrameId;
+                let width = canvas.width = window.innerWidth;
+                let height = canvas.height = window.innerHeight;
+
+                const handleResize = () => {
+                    width = canvas.width = window.innerWidth;
+                    height = canvas.height = window.innerHeight;
+                };
+                window.addEventListener('resize', handleResize);
+
+                // We keep the sparkles/fireworks animation layered ON TOP of the video
+                if (location === 'india') {
+                    const particles = [];
+                    for(let i=0; i<60; i++) {
+                        particles.push({ 
+                            x: Math.random() * width, 
+                            y: Math.random() * height, 
+                            size: Math.random() * 2 + 1, 
+                            speedY: Math.random() * 0.4 + 0.1,
+                        });
+                    }
+                    const renderIndia = () => {
+                        ctx.clearRect(0, 0, width, height);
+                        particles.forEach(p => {
+                            p.y -= p.speedY;
+                            if(p.y < 0) p.y = height;
+                            ctx.beginPath();
+                            ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+                            ctx.fillStyle = `rgba(255, 230, 150, ${Math.abs(Math.sin(Date.now() * 0.001 + p.x)) * 0.6})`;
+                            ctx.fill();
+                        });
+                        animationFrameId = requestAnimationFrame(renderIndia);
+                    };
+                    renderIndia();
+                } else {
+                    const particles = [];
+                    const fireworks = [];
+                    class Firework {
+                        constructor() {
+                            this.x = Math.random() * width;
+                            this.y = height;
+                            this.targetY = Math.random() * (height * 0.4);
+                            this.speed = 4 + Math.random() * 2;
+                            this.hue = Math.random() * 360;
+                            this.dead = false;
+                        }
+                        update() {
+                            this.y -= this.speed;
+                            if (this.y <= this.targetY) {
+                                this.dead = true;
+                                for (let i = 0; i < 40; i++) particles.push(new Particle(this.x, this.targetY, this.hue));
+                            }
+                        }
+                        draw() {
+                            ctx.beginPath();
+                            ctx.arc(this.x, this.y, 2.5, 0, Math.PI * 2);
+                            ctx.fillStyle = `hsl(${this.hue}, 100%, 70%)`;
+                            ctx.fill();
+                        }
+                    }
+                    class Particle {
+                        constructor(x, y, hue) {
+                            this.x = x; this.y = y; this.hue = hue;
+                            const angle = Math.random() * Math.PI * 2;
+                            const speed = Math.random() * 3 + 1;
+                            this.vx = Math.cos(angle) * speed;
+                            this.vy = Math.sin(angle) * speed;
+                            this.alpha = 1; this.decay = 0.015 + Math.random() * 0.01;
+                        }
+                        update() { this.x += this.vx; this.y += this.vy; this.vy += 0.04; this.alpha -= this.decay; }
+                        draw() {
+                            ctx.globalAlpha = Math.max(0, this.alpha);
+                            ctx.fillStyle = `hsl(${this.hue}, 100%, 60%)`;
+                            ctx.beginPath(); ctx.arc(this.x, this.y, 2, 0, Math.PI * 2); ctx.fill();
+                            ctx.globalAlpha = 1;
+                        }
+                    }
+                    const renderJapan = () => {
+                        ctx.clearRect(0, 0, width, height);
+                        if (Math.random() < 0.04) fireworks.push(new Firework());
+                        fireworks.forEach((fw, i) => { fw.update(); fw.draw(); if(fw.dead) fireworks.splice(i, 1); });
+                        particles.forEach((p, i) => { p.update(); p.draw(); if(p.alpha <= 0) particles.splice(i, 1); });
+                        animationFrameId = requestAnimationFrame(renderJapan);
+                    };
+                    renderJapan();
+                }
+                return () => { cancelAnimationFrame(animationFrameId); window.removeEventListener('resize', handleResize); };
+            }, [location]);
+
+            return (
+                <div className="relative w-full h-[100dvh] overflow-hidden bg-black flex items-center justify-center">
+                    
+                    {/* FULL SCREEN BACKGROUND VIDEO */}
+                    <video 
+                        src={currentVideo}
+                        className={`full-screen-bg ${isLoaded ? 'opacity-100' : 'opacity-0'} transition-opacity duration-1000`}
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        onCanPlay={() => setIsLoaded(true)}
+                    />
+
+                    {/* Animation Canvas */}
+                    <canvas ref={canvasRef} className="absolute inset-0 z-10 pointer-events-none" />
+
+                    {/* Romantic Message */}
+                    <div className="absolute bottom-12 z-20 w-full flex justify-center px-6">
+                        <div className="bg-white/90 backdrop-blur-md px-10 py-4 rounded-full text-center shadow-lg border border-pink-100">
+                            <h2 className="text-xl md:text-2xl font-bold text-pink-700 script-font">
+                                {location === 'india' ? 'Forever by the bay...' : 'Under the lights of Suwa lake...'}
+                            </h2>
+                            <p className="text-gray-700 text-sm font-semibold">Happy Valentine's Day, Vaishnavi ❤️</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

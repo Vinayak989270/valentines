@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Romantic Flipbook</title>
+    <style>
+        :root {
+            /* Desktop Defaults */
+            --book-width: 350px;
+            --book-height: 500px;
+            --anim-speed: 0.8s;
+            --thickness: 15px;
+            --bg-color: #1a1a1a;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: var(--bg-color);
+            font-family: 'Segoe UI', serif;
+            overflow: hidden;
+            perspective: 2500px;
+            /* Prevent scrolling on mobile while interacting with book */
+            touch-action: none; 
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* 1. Background & Overlay */
+        .background-layer {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            /* New Background: Romantic Dark Red Bokeh */
+            background: url('https://images.unsplash.com/photo-1518199266791-5375a83190b7?q=80&w=2500&auto=format&fit=crop') no-repeat center center fixed;
+            background-size: cover;
+            z-index: 0;
+            filter: blur(2px); /* Soft blur to focus on book */
+        }
+        
+        .background-layer::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.4); /* Dark overlay */
+        }
+
+        /* 2. Loader */
+        #loader {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            transition: opacity 0.8s ease-out, visibility 0.8s;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #ff4081;
+            animation: spin 1s ease-in-out infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* 3. Petals */
+        #petal-container {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .petal {
+            position: absolute;
+            background: linear-gradient(135deg, #ff0044, #b30030);
+            border-radius: 150% 0 150% 0;
+            animation: fall linear forwards;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+            opacity: 0;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg) translateX(0); opacity: 0; }
+            10% { opacity: 0.9; }
+            90% { opacity: 0.9; }
+            100% { transform: translateY(110vh) rotate(720deg) translateX(80px); opacity: 0; }
+        }
+
+        /* 4. Book Structure */
+        .scene {
+            width: var(--book-width);
+            height: var(--book-height);
+            position: relative;
+            z-index: 20;
+            transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .book {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            opacity: 0;
+            transform: translateY(30px) rotateX(10deg);
+        }
+
+        .book.loaded {
+            opacity: 1;
+            transform: translateY(0) rotateX(0);
+            transition: opacity 1.5s, transform 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .leaf {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0; left: 0;
+            transform-origin: left center;
+            transition: transform var(--anim-speed) cubic-bezier(0.645, 0.045, 0.355, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .page {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0; left: 0;
+            background-color: #fdfaf7;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            border-radius: 2px 8px 8px 2px; /* Slight curve on outer edge */
+            box-shadow: inset 5px 0 15px rgba(0,0,0,0.05); /* Spine shadow */
+        }
+
+        /* Texture overlay for paper feel */
+        .page::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg width='4' height='4' viewBox='0 0 4 4' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 3h1v1H1V3zm2-2h1v1H3V1z' fill='%23000000' fill-opacity='0.03' fill-rule='evenodd'/%3E%3C/svg%3E");
+            pointer-events: none;
+        }
+
+        .page img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .page.back {
+            transform: rotateY(180deg);
+            background-color: #f8f5f2;
+            border-radius: 8px 2px 2px 8px;
+            box-shadow: inset -5px 0 15px rgba(0,0,0,0.05);
+        }
+
+        /* Hardcover Specifics */
+        .leaf:first-child .page {
+            border: 2px solid #3e2723;
+            background: #2d1b16; /* Fallback for cover */
+        }
+        
+        /* 3D Spine Thickness */
+        .leaf:first-child .front::before {
+            content: '';
+            position: absolute;
+            top: 0; right: 0;
+            width: var(--thickness);
+            height: 100%;
+            background: #5d4037;
+            transform-origin: right;
+            transform: rotateY(90deg);
+        }
+
+        .leaf:first-child .back::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: var(--thickness);
+            height: 100%;
+            background: #5d4037;
+            transform-origin: left;
+            transform: rotateY(-90deg);
+        }
+
+        /* 5. UI Controls */
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            display: flex;
+            gap: 20px;
+            z-index: 100;
+        }
+
+        .ctrl-btn {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .ctrl-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .ctrl-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        #audio-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            z-index: 100;
+        }
+
+        /* Hint for swiping */
+        .swipe-hint {
+            position: absolute;
+            bottom: 90px;
+            color: rgba(255,255,255,0.7);
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            animation: pulse 2s infinite;
+            pointer-events: none;
+            display: none; /* Shown via JS on mobile */
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+
+        /* --- RESPONSIVE LOGIC --- */
+
+        /* Tablets & Smaller Laptops */
+        @media (max-width: 1024px) {
+            :root {
+                --book-width: 300px;
+                --book-height: 440px;
+            }
+        }
+
+        /* Mobile Devices (Portrait & Landscape) */
+        @media (max-width: 768px) {
+            :root {
+                /* On mobile, we size it so 2 pages (open state) fit width-wise */
+                /* 45vw * 2 = 90vw total width. Keeps margins. */
+                --book-width: 44vw; 
+                --book-height: 62vw;
+            }
+            
+            .controls {
+                bottom: 25px;
+            }
+            
+            .ctrl-btn {
+                padding: 10px 20px;
+                font-size: 0.8rem;
+            }
+        }
+
+        /* Very Small Screens or Foldables */
+        @media (max-width: 350px) {
+            :root {
+                --book-width: 42vw;
+                --book-height: 60vw;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Environment -->
+    <div class="background-layer"></div>
+    <div id="petal-container"></div>
+
+    <!-- Loading Screen -->
+    <div id="loader">
+        <div class="spinner"></div>
+        <div>Compiling Memories...</div>
+    </div>
+
+    <!-- UI Elements -->
+    <button id="audio-btn" class="ctrl-btn" onclick="toggleAudio()" aria-label="Toggle Audio">🔊</button>
+    
+    <div class="swipe-hint" id="swipeHint">
+        <span>← SWIPE TO FLIP →</span>
+    </div>
+
+    <!-- 3D Scene -->
+    <div class="scene">
+        <div class="book" id="book">
+            <!-- Pages injected via JS -->
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="ctrl-btn" id="btnPrev" onclick="prevPage()">Previous</button>
+        <button class="ctrl-btn" id="btnNext" onclick="nextPage()">Next</button>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const images = [
+            "https://i.ibb.co/qFY4XQ5W/Gemini-Generated-Image-s1i0e4s1i0e4s1i0.png", // Cover
+            "https://i.ibb.co/QFbwXLqQ/IMG-8209.png", // Page 2
+            "https://i.ibb.co/MksW560N/IMG-8214.png", // Page 3
+            "https://i.ibb.co/tpRxZ94z/IMG-8215.png"  // Page 4
+        ];
+
+        const bookEl = document.getElementById('book');
+        const loaderEl = document.getElementById('loader');
+        const swipeHintEl = document.getElementById('swipeHint');
+        
+        let leaves = [];
+        let currentLeaf = -1; // -1 = Closed front cover
+        let isAudioEnabled = true;
+        let audioCtx = null;
+
+        // --- RESPONSIVE CHECK ---
+        function checkMobile() {
+            // Show swipe hint on touch devices
+            if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+                swipeHintEl.style.display = 'block';
+            }
+        }
+
+        // --- INITIALIZATION ---
+        function init() {
+            checkMobile();
+            preloadImages();
+            
+            // Add resize listener to fix centering dynamically
+            window.addEventListener('resize', () => {
+                requestAnimationFrame(updateBookTransform);
+            });
+        }
+
+        function preloadImages() {
+            let loadedCount = 0;
+            const minLoadTime = 1200;
+            const startTime = Date.now();
+
+            const finalize = () => {
+                const elapsed = Date.now() - startTime;
+                const remaining = Math.max(0, minLoadTime - elapsed);
+                setTimeout(() => {
+                    loaderEl.style.opacity = '0';
+                    setTimeout(() => {
+                        loaderEl.style.display = 'none';
+                        buildBook();
+                        startPetals();
+                        bookEl.classList.add('loaded');
+                        updateBookTransform(); // Initial Position
+                    }, 800);
+                }, remaining);
+            };
+
+            if (images.length === 0) finalize();
+
+            images.forEach(src => {
+                const img = new Image();
+                img.onload = () => { loadedCount++; if (loadedCount >= images.length) finalize(); };
+                img.onerror = () => { loadedCount++; if (loadedCount >= images.length) finalize(); };
+                img.src = src;
+            });
+        }
+
+        // --- BOOK BUILDER ---
+        function buildBook() {
+            const totalLeaves = Math.ceil(images.length / 2);
+            
+            for (let i = 0; i < totalLeaves; i++) {
+                const frontSrc = images[i * 2];
+                const backSrc = images[i * 2 + 1];
+                const leaf = createLeaf(i, totalLeaves, frontSrc, backSrc);
+                leaves.push(leaf);
+                bookEl.appendChild(leaf);
+            }
+            
+            updateZIndex();
+            updateButtons();
+        }
+
+        function createLeaf(index, total, frontSrc, backSrc) {
+            const leaf = document.createElement('div');
+            leaf.className = 'leaf';
+            leaf.style.zIndex = total - index; // Stack order
+            
+            // Front Page
+            const front = document.createElement('div');
+            front.className = 'page front';
+            front.innerHTML = frontSrc ? `<img src="${frontSrc}" alt="Page ${index*2+1}" draggable="false">` : '';
+            
+            // Back Page
+            const back = document.createElement('div');
+            back.className = 'page back';
+            back.innerHTML = backSrc ? `<img src="${backSrc}" alt="Page ${index*2+2}" draggable="false">` : '';
+
+            leaf.appendChild(front);
+            leaf.appendChild(back);
+
+            // Click to flip
+            leaf.addEventListener('click', (e) => {
+                // If swipe happened recently, ignore click
+                if (Date.now() - lastSwipeTime < 300) return;
+                
+                if (index > currentLeaf) nextPage();
+                else prevPage();
+            });
+
+            return leaf;
+        }
+
+        // --- LOGIC & ANIMATION ---
+        function nextPage() {
+            if (currentLeaf < leaves.length - 1) {
+                playSound();
+                currentLeaf++;
+                const leaf = leaves[currentLeaf];
+                leaf.style.transform = 'rotateY(-180deg)';
+                updateZIndex();
+                updateBookTransform();
+                updateButtons();
+            }
+        }
+
+        function prevPage() {
+            if (currentLeaf >= 0) {
+                playSound();
+                const leaf = leaves[currentLeaf];
+                leaf.style.transform = 'rotateY(0deg)';
+                currentLeaf--;
+                updateZIndex();
+                updateBookTransform();
+                updateButtons();
+            }
+        }
+
+        function updateZIndex() {
+            // Dynamic z-index ensures shadows and layering look correct during flip
+            leaves.forEach((leaf, i) => {
+                if (i <= currentLeaf) {
+                    leaf.style.zIndex = i + 1;
+                } else {
+                    leaf.style.zIndex = leaves.length - i;
+                }
+            });
+        }
+
+        function updateButtons() {
+            document.getElementById('btnPrev').disabled = (currentLeaf === -1);
+            document.getElementById('btnNext').disabled = (currentLeaf === leaves.length - 1);
+        }
+
+        // --- CRITICAL CENTERING LOGIC ---
+        function updateBookTransform() {
+            // Get the width of a single page (the leaf)
+            // On mobile this is 44vw, on desktop 350px.
+            const bookWidth = leaves[0].getBoundingClientRect().width;
+            
+            if (currentLeaf === -1) {
+                // Closed Front: The visible part is the Right side.
+                // We need to shift the container Left by half width to center the cover.
+                bookEl.style.transform = `translateX(-${bookWidth / 2}px)`;
+            } 
+            else if (currentLeaf === leaves.length - 1) {
+                // Closed Back: Visible part is Left side.
+                // Shift container Right by half width.
+                bookEl.style.transform = `translateX(${bookWidth / 2}px)`;
+            } 
+            else {
+                // Open Book: Spine is in center. No shift needed.
+                // Total width is 2 * bookWidth.
+                bookEl.style.transform = `translateX(0px)`;
+            }
+        }
+
+        // --- AUDIO SYSTEM ---
+        function toggleAudio() {
+            isAudioEnabled = !isAudioEnabled;
+            document.getElementById('audio-btn').innerText = isAudioEnabled ? '🔊' : '🔇';
+            if (isAudioEnabled && !audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound() {
+            if (!isAudioEnabled) return;
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const t = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            // White noise buffer for paper sound
+            const bufferSize = audioCtx.sampleRate * 0.4;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            
+            // Filter to make it sound like paper
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(400, t);
+            filter.frequency.exponentialRampToValueAtTime(100, t + 0.3);
+
+            gain.gain.setValueAtTime(0.1, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            noise.start();
+        }
+
+        // --- TOUCH / SWIPE ---
+        let touchstartX = 0;
+        let lastSwipeTime = 0;
+
+        document.addEventListener('touchstart', e => {
+            touchstartX = e.changedTouches[0].screenX;
+        }, {passive: true});
+
+        document.addEventListener('touchend', e => {
+            const touchendX = e.changedTouches[0].screenX;
+            handleSwipe(touchstartX, touchendX);
+        }, {passive: true});
+
+        // Mouse Drag Support
+        let mousedownX = 0;
+        document.addEventListener('mousedown', e => {
+            mousedownX = e.screenX;
+        });
+        document.addEventListener('mouseup', e => {
+            handleSwipe(mousedownX, e.screenX);
+        });
+
+        function handleSwipe(start, end) {
+            const threshold = 50;
+            if (start - end > threshold) {
+                lastSwipeTime = Date.now();
+                nextPage(); // Swipe Left
+            } 
+            else if (end - start > threshold) {
+                lastSwipeTime = Date.now();
+                prevPage(); // Swipe Right
+            }
+        }
+
+        // Keyboard Support
+        document.addEventListener('keydown', (e) => {
+            if (e.key === "ArrowRight") nextPage();
+            if (e.key === "ArrowLeft") prevPage();
+        });
+
+        // --- PETAL ANIMATION ---
+        function startPetals() {
+            const container = document.getElementById('petal-container');
+            
+            // Create a petal every 400ms
+            setInterval(() => {
+                const petal = document.createElement('div');
+                petal.classList.add('petal');
+                
+                const size = Math.random() * 10 + 10; // 10px to 20px
+                const startLeft = Math.random() * 100;
+                const duration = Math.random() * 3 + 4; // 4s to 7s fall
+                
+                petal.style.width = `${size}px`;
+                petal.style.height = `${size}px`;
+                petal.style.left = `${startLeft}vw`;
+                petal.style.animationDuration = `${duration}s`;
+                
+                container.appendChild(petal);
+                
+                // Cleanup
+                setTimeout(() => petal.remove(), duration * 1000);
+            }, 400);
+        }
+
+        // Start
+        init();
+
+    </script>
+</body>
+</html>

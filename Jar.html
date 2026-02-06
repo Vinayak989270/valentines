@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Jar (for sadness)</title>
+    
+    <!-- React & ReactDOM (Required for the app to run) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel (Converts JSX to JavaScript in the browser) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS (For styling) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Shojumaru&family=Dancing+Script:wght@500;700&family=Noto+Serif+JP:wght@400;600&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            background-color: #121212;
+            margin: 0;
+            overflow-x: hidden;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // Destructure hooks from the global React object
+        const { useState, useEffect, useRef } = React;
+
+        const App = () => {
+            // States: 'locked', 'playing1', 'prompt', 'playing2', 'chit'
+            const [stage, setStage] = useState('locked');
+            const [day, setDay] = useState('');
+            const [month, setMonth] = useState('');
+            const [year, setYear] = useState('');
+            const [error, setError] = useState(false);
+            const [chitMessage, setChitMessage] = useState('');
+            const videoRef = useRef(null);
+
+            // Configuration
+            const videoSrc = "https://res.cloudinary.com/dnf5rtfqe/video/upload/v1770413218/grok-video-06db7271-c7aa-437c-9927-10f3be5f3fed_hlib14.mp4"; 
+            const validDay = "13";
+            const validMonth = "11";
+            const validYear = "2025";
+
+            const messages = [
+                "🫂🫂🫂 (Just hugs, no words).",
+                "Tu meri jaan hai, ye problems kuch nahi hai.",
+                "Mai sun raha hu, sab nikal do mann se.",
+                "Koi solution nikal lenge yaar, chill maar.",
+                "You are not alone. Never were, never will be.",
+                "Mera hath pakdo aur so jao.",
+                "Subah uth ke fresh mind se sochenge.",
+                "Abhi bas relax karo, mai jaga hu tumhare liye.",
+                "I got you. Always.",
+                "So jao ab, mai yahi baitha hu jab tak neend na aaye.",
+                "Oye choti, meri baat suno pehle.",
+                "Ye moment temporary hai, hum permanent hai.",
+                "Kal subah tak sab theek ho jayega, promise.",
+                "Aise sad rahogi toh mujhe bhi acha nahi lagega na?",
+                "Chalo ab mooh dhoka aao, fresh feel hoga.",
+                "Pani piyo pehle, fir baat karte hai.",
+                "Overthink karke dimag kharab mat karo mera bacha.",
+                "Kya chahiye abhi? Ice cream? Call? Ya bas shanti?",
+                "Tum strong ho, bas abhi thoda low feel kar rahi ho.",
+                "Is this worth ruining your sleep? Nahi na.",
+                "Jo ho raha hai hone do, hum dekh lenge.",
+                "Tum tension mat lo, wo mera kaam hai.",
+                "Agar galti hui bhi toh kya? We will fix it.",
+                "Fuck it. Jo gaya wo gaya. Hum hai na?",
+                "Load kyu le rahi ho jab mai zinda hu?",
+                "Rona aa raha hai toh ro lo, par akele nahi.",
+                "Mai sambhal lunga sab, trust me.",
+                "Tumhari galti nahi hai, apne upar mat lo.",
+                "Itna heavy feel mat karo, aadha weight mujhe de do.",
+                "Bataya na maine? We are in this together.",
+                "Shuuu… bas. Shant ho jao.",
+                "Oye, look at me. Breathe.",
+                "Suno? Mai yahi hu. Kahi nahi ja raha.",
+                "Stop thinking for a second. Just stop.",
+                "Saans lo lambi wali, mere sath.",
+                "Aise panic nahi karte bacha, mai hu na?",
+                "Shhh, chup ekdum. Pehle calm ho jao.",
+                "Dimag shant karo apna, zyada mat socho.",
+                "Meri taraf dekho (imagine me), sab theek hai.",
+                "Bas. Abhi aur stress nahi lena."
+            ];
+
+            // Video Playback Logic
+            useEffect(() => {
+                if (stage === 'playing1') {
+                if (videoRef.current) {
+                    videoRef.current.playbackRate = 2.0;
+                    videoRef.current.play().catch(e => console.log("Video play error:", e));
+                }
+                } else if (stage === 'playing2') {
+                if (videoRef.current) {
+                    // Rewind and replay for second time
+                    videoRef.current.currentTime = 0;
+                    videoRef.current.playbackRate = 2.0;
+                    videoRef.current.play().catch(e => console.log("Video play error:", e));
+                }
+                }
+            }, [stage]);
+
+            const handleUnlock = () => {
+                if (day === validDay && month === validMonth && year === validYear) {
+                setError(false);
+                setStage('playing1');
+                } else {
+                setError(true);
+                setTimeout(() => setError(false), 500); // Shake duration
+                }
+            };
+
+            const handleVideoEnd = () => {
+                if (stage === 'playing1') {
+                // Keep video visible, just change state to enable button
+                setStage('prompt');
+                } else if (stage === 'playing2') {
+                pickRandomMessage();
+                setStage('chit');
+                }
+            };
+
+            const handleDrawChit = () => {
+                setStage('playing2');
+            };
+
+            const pickRandomMessage = () => {
+                const randomIndex = Math.floor(Math.random() * messages.length);
+                setChitMessage(messages[randomIndex]);
+            };
+
+            return (
+                <div className="min-h-screen w-full flex items-center justify-center p-2 sm:p-4 relative bg-[#121212] font-serif overflow-hidden">
+                
+                {/* --- Global Styles & Fonts Injection --- */}
+                <style>{`
+                    /* Gold Gradient Utility */
+                    .gold-metallic {
+                        background: linear-gradient(135deg, #bf953f, #fcf6ba, #b38728, #fbf5b7, #aa771c);
+                        background-size: 200% 200%;
+                        animation: shine 4s ease-in-out infinite;
+                    }
+
+                    /* Rice Paper Texture */
+                    .rice-paper {
+                        background-color: #fdfbf7;
+                        background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.05'/%3E%3C/svg%3E");
+                    }
+
+                    /* Seigaiha Pattern (Waves) - Gold Overlay */
+                    .seigaiha-pattern {
+                        background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 20 A20 20 0 0 1 40 20 A20 20 0 0 1 80 20' fill='none' stroke='%23D4AF37' stroke-width='1' opacity='0.1'/%3E%3Cpath d='M-20 0 A20 20 0 0 1 20 0 A20 20 0 0 1 60 0' fill='none' stroke='%23D4AF37' stroke-width='1' opacity='0.1'/%3E%3C/svg%3E");
+                        background-size: 40px 20px;
+                    }
+
+                    /* Tumbler Input Styling */
+                    .tumbler-input {
+                        background: linear-gradient(to bottom, #8a6e2f 0%, #fcf6ba 50%, #8a6e2f 100%);
+                        border: 2px solid #5c481b;
+                        color: #42310b;
+                        text-shadow: 0px 1px 0px rgba(255,255,255,0.5);
+                        box-shadow: inset 0 5px 10px rgba(0,0,0,0.4);
+                        font-family: 'Courier New', monospace;
+                        font-weight: bold;
+                    }
+                    
+                    @keyframes shine {
+                        0% { background-position: 0% 50%; }
+                        50% { background-position: 100% 50%; }
+                        100% { background-position: 0% 50%; }
+                    }
+
+                    /* Japanese Vertical Text Support */
+                    .vertical-text {
+                        writing-mode: vertical-rl;
+                        text-orientation: upright;
+                        letter-spacing: 0.2em;
+                    }
+
+                    /* Custom Shake Animation Class */
+                    .shake {
+                        animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+                    }
+
+                    @keyframes shake {
+                        10%, 90% { transform: translate3d(-1px, 0, 0); }
+                        20%, 80% { transform: translate3d(2px, 0, 0); }
+                        30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+                        40%, 60% { transform: translate3d(4px, 0, 0); }
+                    }
+
+                    @keyframes fadeIn {
+                        from { opacity: 0; }
+                        to { opacity: 1; }
+                    }
+                `}</style>
+
+                {/* Ambient Background Light */}
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-to-br from-neutral-800 to-black pointer-events-none z-0"></div>
+
+                {/* THE JAR/BOX CONTAINER */}
+                <div 
+                    className={`relative z-10 w-full max-w-2xl bg-[#fdfbf7] rounded-xl shadow-2xl overflow-hidden transition-all duration-1000 ease-out transform ${stage !== 'locked' ? 'scale-100 opacity-100' : 'scale-95 opacity-100'}`}
+                    style={{
+                    boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 40px rgba(212, 175, 55, 0.1)"
+                    }}
+                >
+                    {/* Metallic Gold Border Frame */}
+                    <div className="absolute inset-0 border-[6px] md:border-[8px] border-[#aa771c] rounded-xl pointer-events-none z-50 shadow-[inset_0_0_20px_rgba(0,0,0,0.5)]">
+                        <div className="absolute inset-0 border-[2px] border-[#fcf6ba] opacity-50 rounded-lg"></div>
+                    </div>
+
+                    {/* Corner Ornaments (SVG) */}
+                    <div className="absolute top-1 left-1 w-8 h-8 md:top-2 md:left-2 md:w-12 md:h-12 z-50 pointer-events-none">
+                        <svg viewBox="0 0 100 100" fill="#D4AF37"><path d="M0 0 L100 0 L100 10 L10 10 L10 100 L0 100 Z" /></svg>
+                    </div>
+                    <div className="absolute top-1 right-1 w-8 h-8 md:top-2 md:right-2 md:w-12 md:h-12 z-50 pointer-events-none rotate-90">
+                        <svg viewBox="0 0 100 100" fill="#D4AF37"><path d="M0 0 L100 0 L100 10 L10 10 L10 100 L0 100 Z" /></svg>
+                    </div>
+                    <div className="absolute bottom-1 left-1 w-8 h-8 md:bottom-2 md:left-2 md:w-12 md:h-12 z-50 pointer-events-none -rotate-90">
+                        <svg viewBox="0 0 100 100" fill="#D4AF37"><path d="M0 0 L100 0 L100 10 L10 10 L10 100 L0 100 Z" /></svg>
+                    </div>
+                    <div className="absolute bottom-1 right-1 w-8 h-8 md:bottom-2 md:right-2 md:w-12 md:h-12 z-50 pointer-events-none rotate-180">
+                        <svg viewBox="0 0 100 100" fill="#D4AF37"><path d="M0 0 L100 0 L100 10 L10 10 L10 100 L0 100 Z" /></svg>
+                    </div>
+
+                    {/* Box Content Area */}
+                    <div className="relative w-full aspect-[4/5] md:aspect-video rice-paper seigaiha-pattern flex flex-col items-center justify-center p-4 md:p-8 text-center">
+                        
+                        {/* STAGE: LOCKED */}
+                        {stage === 'locked' && (
+                            <div className={`w-full max-w-md flex flex-col items-center gap-6 md:gap-8 transition-transform duration-300 ${error ? 'shake' : ''}`}>
+                                <h1 className="text-3xl md:text-5xl font-['Shojumaru'] text-[#8a6e2f] drop-shadow-md">
+                                    The Jar
+                                </h1>
+                                <p className="text-xs md:text-sm font-['Noto_Serif_JP'] tracking-widest text-neutral-500 uppercase">
+                                    (For Sadness)
+                                </p>
+
+                                <div className="flex gap-2 md:gap-4 w-full justify-center mt-2 md:mt-4">
+                                    <div className="w-[28%] md:w-1/4">
+                                        <p className="text-[10px] md:text-xs text-center mb-1 text-[#8a6e2f] font-bold">DAY</p>
+                                        <TumblerDigit value={day} onChange={setDay} placeholder="DD" maxLen={2} />
+                                    </div>
+                                    <div className="w-[28%] md:w-1/4">
+                                        <p className="text-[10px] md:text-xs text-center mb-1 text-[#8a6e2f] font-bold">MONTH</p>
+                                        <TumblerDigit value={month} onChange={setMonth} placeholder="MM" maxLen={2} />
+                                    </div>
+                                    <div className="w-[38%] md:w-2/5">
+                                        <p className="text-[10px] md:text-xs text-center mb-1 text-[#8a6e2f] font-bold">YEAR</p>
+                                        <TumblerDigit value={year} onChange={setYear} placeholder="YYYY" maxLen={4} />
+                                    </div>
+                                </div>
+
+                                <button 
+                                    onClick={handleUnlock}
+                                    className="mt-4 px-6 py-2 md:px-8 md:py-3 bg-[#aa771c] text-[#fcf6ba] font-['Shojumaru'] text-lg md:text-xl rounded shadow-lg hover:bg-[#8a6e2f] transition-colors border-2 border-[#fcf6ba] active:translate-y-1 cursor-pointer"
+                                >
+                                    OPEN
+                                </button>
+                            </div>
+                        )}
+
+                        {/* STAGE: VIDEO & PROMPT OVERLAY */}
+                        {['playing1', 'prompt', 'playing2'].includes(stage) && (
+                            <div className="absolute inset-0 w-full h-full bg-black z-20 animate-[fadeIn_1s_ease-in] overflow-hidden rounded-lg">
+                                <video 
+                                    ref={videoRef}
+                                    className="w-full h-full object-cover opacity-90"
+                                    onEnded={handleVideoEnd}
+                                    playsInline
+                                    muted={false} 
+                                >
+                                    <source src={videoSrc} type="video/mp4" />
+                                    Your browser does not support the video tag.
+                                </video>
+                                <div className="absolute inset-0 pointer-events-none shadow-[inset_0_0_50px_rgba(0,0,0,1)]"></div>
+
+                                {/* OVERLAY BUTTON: Appears during video, functional after end */}
+                                <div 
+                                    className={`absolute bottom-[15%] md:bottom-8 left-1/2 -translate-x-1/2 z-30 transition-opacity duration-1000 w-full flex justify-center
+                                    ${stage === 'playing1' || stage === 'prompt' ? 'opacity-100 animate-[fadeIn_3s_ease-in_forwards]' : 'opacity-0'}
+                                    ${stage === 'playing2' ? 'opacity-0' : ''}`}
+                                >
+                                    <button 
+                                        onClick={handleDrawChit}
+                                        disabled={stage !== 'prompt'}
+                                        className={`px-6 py-3 md:px-10 md:py-4 gold-metallic text-[#42310b] font-['Shojumaru'] text-xl md:text-3xl rounded-full shadow-[0_10px_20px_rgba(0,0,0,0.3)] border-4 border-white/50 transition-all whitespace-nowrap
+                                            ${stage === 'prompt' ? 'hover:scale-105 cursor-pointer opacity-100' : 'cursor-not-allowed opacity-80 grayscale-[0.5]'}
+                                        `}
+                                    >
+                                        Draw a Chit
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* STAGE: CHIT REVEAL */}
+                        {stage === 'chit' && (
+                            <div className="absolute inset-0 flex items-center justify-center p-4 md:p-6 z-40">
+                                <div 
+                                    className="bg-[#fffdf0] p-6 md:p-10 max-w-lg w-full shadow-2xl relative animate-[popIn_0.6s_cubic-bezier(0.175,0.885,0.32,1.275)] rounded-sm"
+                                    style={{
+                                        backgroundImage: "repeating-linear-gradient(#fffdf0 0px, #fffdf0 24px, #a8dadd 25px)",
+                                        boxShadow: "10px 10px 30px rgba(0,0,0,0.4)"
+                                    }}
+                                >
+                                    {/* Tape at top */}
+                                    <div className="absolute -top-3 md:-top-4 left-1/2 -translate-x-1/2 w-16 md:w-24 h-6 md:h-8 bg-yellow-100/80 rotate-1 shadow-sm transform"></div>
+                                    
+                                    <div className="font-['Dancing_Script'] text-xl md:text-3xl text-neutral-800 leading-relaxed text-center py-2" style={{ lineHeight: '1.6' }}>
+                                        {chitMessage}
+                                    </div>
+
+                                    <div className="mt-6 md:mt-8 flex flex-col md:flex-row gap-3 md:gap-4 justify-center items-center w-full">
+                                        <button 
+                                            onClick={handleDrawChit}
+                                            className="w-full md:w-auto px-6 py-3 md:py-2 bg-[#aa771c] text-[#fcf6ba] font-['Shojumaru'] text-sm md:text-base rounded shadow hover:bg-[#8a6e2f] transition-colors border border-[#fcf6ba] cursor-pointer"
+                                        >
+                                            Draw Chit Again
+                                        </button>
+                                        <button 
+                                            onClick={() => window.location.reload()}
+                                            className="text-[10px] md:text-xs uppercase tracking-widest text-gray-400 hover:text-gold-500 transition-colors cursor-pointer py-2"
+                                        >
+                                            Close the Jar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Aesthetic Background Elements - Decorative Text */}
+                <div className="fixed top-5 left-5 md:top-10 md:left-10 opacity-10 md:opacity-20 pointer-events-none">
+                    <h1 className="vertical-text text-4xl md:text-6xl text-[#D4AF37] font-['Shojumaru']">悲しみ</h1>
+                </div>
+                <div className="fixed bottom-5 right-5 md:bottom-10 md:right-10 opacity-10 md:opacity-20 pointer-events-none">
+                    <h1 className="vertical-text text-4xl md:text-6xl text-[#D4AF37] font-['Shojumaru']">愛</h1>
+                </div>
+
+                </div>
+            );
+        }
+
+        // Sub-component for the Tumbler
+        const TumblerDigit = ({ value, onChange, placeholder, maxLen }) => {
+            return (
+                <div className="relative w-full h-16 md:h-20 perspective-500 group">
+                    <div className="absolute inset-0 bg-black rounded-lg transform translate-y-1 blur-sm opacity-50"></div>
+                    <input 
+                        type="text" 
+                        value={value}
+                        onChange={(e) => onChange(e.target.value)}
+                        maxLength={maxLen}
+                        placeholder={placeholder}
+                        className="tumbler-input relative w-full h-full text-center text-xl md:text-4xl outline-none rounded-lg z-10 transition-transform transform active:scale-95 cursor-text"
+                    />
+                    {/* Shine effect overlay */}
+                    <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-white/30 to-transparent pointer-events-none rounded-t-lg z-20"></div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
